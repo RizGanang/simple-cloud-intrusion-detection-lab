@@ -1,0 +1,61 @@
+# Automated Cloud Intrusion Detection Lab
+
+Lab keamanan cloud yang sepenuhnya otomatis: infrastruktur AWS dibuat lewat Terraform, target sengaja dibuat rentan (DVWA), dipasang IDS (Suricata), diserang dengan skenario nyata (port scanning, brute force SSH, SQL injection) dari mesin attacker, lalu setiap serangan terdeteksi dan dianalisis otomatis lewat script Python yang menghasilkan laporan.
+
+## Problem
+
+Banyak demo security lab dilakukan manual dan tidak reproducible. Project ini membuktikan bahwa seluruh siklus *provision → attack → detect → report* bisa dijalankan ulang dalam hitungan menit, sangat penting saat bekerja dengan sumber daya cloud yang dibatasi waktu (AWS Academy Learner Lab, sesi 4 jam).
+
+## Solution
+
+- **Infrastructure as Code** (Terraform) — provisioning VPC, security group, dan EC2 target sepenuhnya otomatis lewat `terraform apply`, lengkap dengan bootstrap script yang langsung menginstall DVWA + Suricata + CloudWatch Agent saat instance boot.
+- **Realistic attack simulation** — nmap (recon), hydra (brute force SSH), sqlmap (SQL injection) dijalankan dari mesin attacker (Arch Linux).
+- **Automated detection** — Suricata IDS mendeteksi pola serangan secara real-time, log dikirim ke CloudWatch Logs.
+- **Automated analysis & reporting** — script Python (boto3) menarik log, mengklasifikasikan jenis serangan, dan menyusun laporan markdown otomatis.
+
+## Architecture
+
+```
+Arch Linux (attacker)  →  EC2 target (Suricata IDS + DVWA)  →  CloudWatch Logs  →  Python analysis  →  Report
+```
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Infrastructure | Terraform, AWS EC2, AWS CloudWatch |
+| Detection | Suricata (open-source IDS) |
+| Vulnerable target | DVWA (Damn Vulnerable Web App) |
+| Attack simulation | nmap, hydra, sqlmap |
+| Analysis | Python 3, boto3 |
+
+## Repo structure
+
+```
+terraform/        # Infrastructure as code
+attack-scripts/   # Script simulasi serangan
+analysis/         # Pipeline analisis log Python
+docs/             # Laporan hasil & dokumentasi
+GUIDE.md          # Panduan lengkap langkah demi langkah
+```
+
+## Quick start
+
+Lihat [GUIDE.md](./GUIDE.md) untuk panduan lengkap dari awal sampai akhir.
+
+```bash
+cd terraform
+terraform init
+terraform apply
+
+# tunggu ~3 menit untuk bootstrap selesai, lalu:
+ssh -i ~/.ssh/ids-lab-key ubuntu@$(terraform output -raw target_public_ip)
+```
+
+## Sample result
+
+Lihat [docs/attack-report-sample.md](./docs/attack-report-sample.md) untuk contoh output laporan deteksi serangan.
+
+## Disclaimer
+
+Project ini dibuat khusus untuk environment lab milik sendiri (AWS Academy Learner Lab). Security group sengaja dibuat terbuka sebagai bagian dari skenario edukasi. Jangan menjalankan attack scripts ke target di luar infrastruktur milik sendiri.

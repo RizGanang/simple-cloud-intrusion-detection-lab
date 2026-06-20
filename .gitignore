@@ -1,0 +1,29 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.terraform.lock.hcl
+
+# SSH keys - JANGAN PERNAH commit private key
+*.pem
+*.pub
+id_rsa*
+ids-lab-key*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Hasil scan / wordlist sementara
+attack-scripts/*.txt
+attack-scripts/recon_*.txt
+
+# AWS credentials
+.aws/
+credentials
+
+# OS
+.DS_Store
