@@ -9,14 +9,14 @@ Banyak demo security lab dilakukan manual dan tidak reproducible. Project ini me
 ## Solution
 
 - **Infrastructure as Code** (Terraform) — provisioning VPC, security group, dan EC2 target sepenuhnya otomatis lewat `terraform apply`, lengkap dengan bootstrap script yang langsung menginstall DVWA + Suricata + CloudWatch Agent saat instance boot.
-- **Realistic attack simulation** — nmap (recon), hydra (brute force SSH), sqlmap (SQL injection) dijalankan dari mesin attacker (Arch Linux).
+- **Realistic attack simulation** — nmap (recon), hydra (brute force SSH), sqlmap (SQL injection) dijalankan dari Ubuntu yang berjalan di Windows Subsystem for Linux (WSL), sehingga environment mudah direproduksi oleh pengguna Windows maupun Linux.
 - **Automated detection** — Suricata IDS mendeteksi pola serangan secara real-time, log dikirim ke CloudWatch Logs.
 - **Automated analysis & reporting** — script Python (boto3) menarik log, mengklasifikasikan jenis serangan, dan menyusun laporan markdown otomatis.
 
 ## Architecture
 
 ```
-Arch Linux (attacker)  →  EC2 target (Suricata IDS + DVWA)  →  CloudWatch Logs  →  Python analysis  →  Report
+Ubuntu (WSL)  →  Attack Scripts  →  EC2 Target (Suricata IDS + DVWA)  →  CloudWatch Logs  →  Python Analysis  →  Markdown Report
 ```
 
 ## Tech stack
@@ -28,6 +28,24 @@ Arch Linux (attacker)  →  EC2 target (Suricata IDS + DVWA)  →  CloudWatch Lo
 | Vulnerable target | DVWA (Damn Vulnerable Web App) |
 | Attack simulation | nmap, hydra, sqlmap |
 | Analysis | Python 3, boto3 |
+
+
+## Development Environment
+
+Project ini dikembangkan menggunakan **Ubuntu 24.04 LTS di Windows Subsystem for Linux (WSL)**. Pemilihan WSL membuat proses development lebih stabil, mudah direproduksi, dan tetap memberikan pengalaman command-line Linux tanpa memerlukan dual boot maupun virtual machine.
+
+| Item | Detail |
+|---|---|
+| Operating System | Ubuntu 24.04 LTS (WSL) |
+| Infrastructure | Terraform |
+| Cloud Platform | AWS Academy Learner Lab |
+| Language | Python 3 |
+| Version Control | Git & GitHub |
+
+> **Note**
+>
+> Project ini awalnya dirancang menggunakan Arch Linux sebagai mesin attacker. Selama pengembangan, environment dipindahkan ke **Ubuntu pada Windows Subsystem for Linux (WSL)** untuk meningkatkan stabilitas, kompatibilitas tool (Terraform, AWS CLI, Python), serta mempermudah reproduksi project oleh pengguna lain.
+
 
 ## Repo structure
 
