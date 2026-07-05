@@ -10,6 +10,7 @@ terraform {
 provider "aws" {
   region = var.region
 }
+
 # Ambil AMI Ubuntu 22.04 terbaru secara otomatis, jadi tidak perlu hardcode ID
 # yang gampang basi/berubah per region dan waktu.
 data "aws_ami" "ubuntu" {
@@ -74,7 +75,7 @@ resource "aws_instance" "target" {
   key_name                = aws_key_pair.lab_key.key_name
   vpc_security_group_ids  = [aws_security_group.target_sg.id]
   iam_instance_profile    = var.lab_instance_profile
-  
+
   user_data = templatefile("${path.module}/scripts/bootstrap.sh", {})
 
   root_block_device {

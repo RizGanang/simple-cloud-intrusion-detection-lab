@@ -5,9 +5,9 @@ variable "region" {
 }
 
 variable "instance_type" {
-  description = "Tipe EC2. Pakai t3 small biar masuk free tier dan ringan untuk budget Learner Lab"
+  description = "Tipe EC2. Pakai t2.micro/t3.micro biar masuk free tier dan ringan untuk budget Learner Lab"
   type        = string
-  default     = "t3.small"
+  default     = "t2.micro"
 }
 
 variable "lab_instance_profile" {
