@@ -76,7 +76,7 @@ resource "aws_instance" "target" {
   vpc_security_group_ids  = [aws_security_group.target_sg.id]
   iam_instance_profile    = var.lab_instance_profile
 
-  user_data = templatefile("${path.module}/scripts/bootstrap.sh", {})
+  user_data = file("${path.module}/scripts/bootstrap.sh")
 
   root_block_device {
     volume_size = 10
