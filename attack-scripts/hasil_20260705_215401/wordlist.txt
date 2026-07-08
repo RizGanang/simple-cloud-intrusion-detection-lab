@@ -1,0 +1,11 @@
+password
+123456
+admin
+ubuntu
+root
+letmein
+qwerty
+test123
+password123
+changeme
+welcome1

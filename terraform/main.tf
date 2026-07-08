@@ -11,11 +11,10 @@ provider "aws" {
   region = var.region
 }
 
-# Ambil AMI Ubuntu 22.04 terbaru secara otomatis, jadi tidak perlu hardcode ID
-# yang gampang basi/berubah per region dan waktu.
+# Cari AMI Ubuntu 22.04 terbaru secara otomatis
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"] # Canonical
+  owners      = ["099720109477"] # Canonical (publisher resmi Ubuntu)
 
   filter {
     name   = "name"
@@ -27,22 +26,19 @@ data "aws_ami" "ubuntu" {
   }
 }
 
-# Import public key SSH lokal kamu (dibuat manual di Arch Linux via ssh-keygen)
+# Import SSH public key dari laptop ke AWS
 resource "aws_key_pair" "lab_key" {
   key_name   = "ids-lab-key"
   public_key = file(var.public_key_path)
 }
 
-# Security group SENGAJA dibuat terbuka (port 22 dan 80 ke 0.0.0.0/0).
-# Ini bukan kesalahan -- ini bagian dari skenario lab: target dibuat
-# "vulnerable by design" supaya bisa diserang dan dideteksi.
-# JANGAN gunakan pola ini di environment production.
+# Security Group: port 22 (SSH) dan 80 (HTTP) sengaja terbuka
+# karena ini lab simulasi serangan. JANGAN pakai pola ini di production.
 resource "aws_security_group" "target_sg" {
   name        = "ids-lab-sg"
-  description = "Sengaja terbuka untuk skenario intrusion detection lab"
+  description = "Lab IDS - port 22 dan 80 terbuka untuk simulasi serangan"
 
   ingress {
-    description = "SSH - dipakai juga sebagai target brute force simulasi"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -50,7 +46,6 @@ resource "aws_security_group" "target_sg" {
   }
 
   ingress {
-    description = "HTTP - DVWA web app"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
@@ -64,17 +59,15 @@ resource "aws_security_group" "target_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = {
-    Name = "ids-lab-sg"
-  }
+  tags = { Name = "ids-lab-sg" }
 }
 
 resource "aws_instance" "target" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type           = var.instance_type
-  key_name                = aws_key_pair.lab_key.key_name
-  vpc_security_group_ids  = [aws_security_group.target_sg.id]
-  iam_instance_profile    = var.lab_instance_profile
+  ami                  = data.aws_ami.ubuntu.id
+  instance_type        = var.instance_type
+  key_name             = aws_key_pair.lab_key.key_name
+  vpc_security_group_ids = [aws_security_group.target_sg.id]
+  iam_instance_profile = var.lab_instance_profile
 
   user_data = file("${path.module}/scripts/bootstrap.sh")
 
@@ -83,7 +76,5 @@ resource "aws_instance" "target" {
     volume_type = "gp2"
   }
 
-  tags = {
-    Name = "ids-lab-target"
-  }
+  tags = { Name = "ids-lab-target" }
 }

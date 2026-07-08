@@ -8,72 +8,137 @@ Banyak demo security lab dilakukan manual dan tidak reproducible. Project ini me
 
 ## Solution
 
-- **Infrastructure as Code** (Terraform) — provisioning VPC, security group, dan EC2 target sepenuhnya otomatis lewat `terraform apply`, lengkap dengan bootstrap script yang langsung menginstall DVWA + Suricata + CloudWatch Agent saat instance boot.
-- **Realistic attack simulation** — nmap (recon), hydra (brute force SSH), sqlmap (SQL injection) dijalankan dari Ubuntu yang berjalan di Windows Subsystem for Linux (WSL), sehingga environment mudah direproduksi oleh pengguna Windows maupun Linux.
-- **Automated detection** — Suricata IDS mendeteksi pola serangan secara real-time, log dikirim ke CloudWatch Logs.
+- **Infrastructure as Code** (Terraform) — provisioning EC2 target sepenuhnya otomatis lewat `terraform apply`, lengkap dengan bootstrap script yang langsung menginstall DVWA + Suricata + CloudWatch Agent saat instance boot.
+- **Realistic attack simulation** — nmap (recon), hydra (brute force SSH), sqlmap (SQL injection) dijalankan dari Ubuntu WSL, mensimulasikan serangan yang terjadi setiap hari di server Linux publik.
+- **Automated detection** — Suricata IDS mendeteksi pola serangan secara real-time dengan custom rules, log dikirim ke CloudWatch Logs.
 - **Automated analysis & reporting** — script Python (boto3) menarik log, mengklasifikasikan jenis serangan, dan menyusun laporan markdown otomatis.
 
 ## Architecture
 
 ```
-Ubuntu (WSL)  →  Attack Scripts  →  EC2 Target (Suricata IDS + DVWA)  →  CloudWatch Logs  →  Python Analysis  →  Markdown Report
+Ubuntu WSL (attacker)
+       │
+       ├─ nmap      ──► Port Scanning
+       ├─ hydra     ──► SSH Brute Force   ──► EC2 Target
+       └─ sqlmap    ──► SQL Injection          │
+                                               ├─ Suricata IDS (deteksi real-time)
+                                               ├─ DVWA (target web rentan)
+                                               └─ CloudWatch Agent
+                                                       │
+                                                  CloudWatch Logs
+                                                       │
+                                               Python + boto3
+                                                       │
+                                              attack-report.md
 ```
 
-## Tech stack
+## Relevansi dengan Dunia Nyata
+
+Ketiga serangan yang disimulasikan adalah serangan **paling umum** yang terjadi di server Linux yang terekspos ke internet:
+
+| Serangan | Frekuensi di Dunia Nyata | Yang Disimulasikan |
+|---|---|---|
+| Port Scanning | Setiap server publik di-scan ratusan kali per hari | nmap scan port 1-1000 |
+| SSH Brute Force | Bot otomatis mencoba password 24/7 ke port 22 manapun | hydra dengan wordlist password umum |
+| SQL Injection | Masuk OWASP Top 10 sejak 2003, masih #3 sampai sekarang | sqlmap ke DVWA |
+
+## Tech Stack
 
 | Layer | Tools |
 |---|---|
-| Infrastructure | Terraform, AWS EC2, AWS CloudWatch |
-| Detection | Suricata (open-source IDS) |
-| Vulnerable target | DVWA (Damn Vulnerable Web App) |
+| Infrastructure | Terraform, AWS EC2, AWS CloudWatch Logs |
+| Detection | Suricata IDS (open-source, dipakai di enterprise) |
+| Vulnerable target | DVWA v2.3 (Damn Vulnerable Web Application) |
 | Attack simulation | nmap, hydra, sqlmap |
 | Analysis | Python 3, boto3 |
 
-
 ## Development Environment
-
-Project ini dikembangkan menggunakan **Ubuntu 24.04 LTS di Windows Subsystem for Linux (WSL)**. Pemilihan WSL membuat proses development lebih stabil, mudah direproduksi, dan tetap memberikan pengalaman command-line Linux tanpa memerlukan dual boot maupun virtual machine.
 
 | Item | Detail |
 |---|---|
-| Operating System | Ubuntu 24.04 LTS (WSL) |
-| Infrastructure | Terraform |
-| Cloud Platform | AWS Academy Learner Lab |
+| OS | Ubuntu 24.04 LTS (WSL di Windows) |
+| Cloud | AWS Academy Learner Lab (us-east-1) |
+| IaC | Terraform |
 | Language | Python 3 |
 | Version Control | Git & GitHub |
 
-> **Note**
->
-> Project ini awalnya dirancang menggunakan Arch Linux sebagai mesin attacker. Selama pengembangan, environment dipindahkan ke **Ubuntu pada Windows Subsystem for Linux (WSL)** untuk meningkatkan stabilitas, kompatibilitas tool (Terraform, AWS CLI, Python), serta mempermudah reproduksi project oleh pengguna lain.
-
-
-## Repo structure
+## Repo Structure
 
 ```
-terraform/        # Infrastructure as code
-attack-scripts/   # Script simulasi serangan
-analysis/         # Pipeline analisis log Python
-docs/             # Laporan hasil & dokumentasi
-GUIDE.md          # Panduan lengkap langkah demi langkah
+terraform/
+  ├── main.tf              # EC2, Security Group, Key Pair
+  ├── variables.tf         # Region, instance type, dll
+  ├── outputs.tf           # IP, SSH command, URL DVWA
+  └── scripts/
+      ├── bootstrap.sh          # Setup EC2 otomatis (DVWA + Suricata + CloudWatch)
+      └── aws_credentials_setup.sh  # Helper setup credentials tiap sesi
+attack-scripts/
+  ├── attack.sh            # Script utama - jalankan dari WSL
+  ├── monitor.sh           # Live monitor alert - jalankan di EC2
+  └── verify.sh            # Verifikasi hasil deteksi - jalankan di EC2
+analysis/
+  ├── main.py              # Entry point pipeline analisis
+  ├── fetch_logs.py        # Ambil log dari CloudWatch
+  ├── parser.py            # Klasifikasi jenis serangan
+  └── report_generator.py # Generate laporan markdown
+docs/
+  └── attack-report-sample.md  # Contoh laporan hasil
+GUIDE.md                   # Panduan lengkap step-by-step
+README.md
 ```
 
-## Quick start
-
-Lihat [GUIDE.md](./GUIDE.md) untuk panduan lengkap dari awal sampai akhir.
+## Quick Start
 
 ```bash
+# 1. Setup credentials (lakukan setiap sesi Learner Lab baru)
+bash terraform/scripts/aws_credentials_setup.sh
+
+# 2. Deploy infrastruktur
 cd terraform
 terraform init
 terraform apply
 
-# tunggu ~3 menit untuk bootstrap selesai, lalu:
-ssh -i ~/.ssh/ids-lab-key ubuntu@$(terraform output -raw target_public_ip)
+# 3. Tunggu 5 menit, lalu akses
+terraform output   # lihat IP, SSH command, URL DVWA
+
+# 4. Buka 2 terminal:
+#    Terminal 1 (EC2) - live monitor
+ssh -i ~/.ssh/ids-lab-key ubuntu@<IP>
+bash ~/monitor.sh
+
+#    Terminal 2 (WSL) - jalankan serangan
+cd attack-scripts
+./attack.sh <IP>
+
+# 5. Verifikasi deteksi (di EC2)
+bash ~/verify.sh
+
+# 6. Destroy setelah selesai
+cd terraform && terraform destroy
 ```
 
-## Sample result
+## Sample Result
 
-Lihat [docs/attack-report-sample.md](./docs/attack-report-sample.md) untuk contoh output laporan deteksi serangan.
+```
+RINGKASAN ALERT
+───────────────
+  Total alert terdeteksi: 5
+
+  Port Scanning    (SCAN)  : 1 alert
+  SSH Brute Force  (BRUTE) : 1 alert
+  SQL Injection    (SQLI)  : 3 alert
+
+  [TERDETEKSI] Port Scanning
+  [TERDETEKSI] SSH Brute Force
+  [TERDETEKSI] SQL Injection
+
+SSH LOGIN GAGAL (auth.log)
+──────────────────────────
+  Total percobaan SSH gagal: 11
+```
+
+Lihat [docs/attack-report-sample.md](./docs/attack-report-sample.md) untuk laporan lengkap.
 
 ## Disclaimer
 
-Project ini dibuat khusus untuk environment lab milik sendiri (AWS Academy Learner Lab). Security group sengaja dibuat terbuka sebagai bagian dari skenario edukasi. Jangan menjalankan attack scripts ke target di luar infrastruktur milik sendiri.
+Project ini dibuat untuk environment lab milik sendiri (AWS Academy Learner Lab). Security group sengaja dibuat terbuka sebagai bagian dari skenario edukasi. **Jangan** jalankan attack scripts ke target di luar infrastruktur milik sendiri.

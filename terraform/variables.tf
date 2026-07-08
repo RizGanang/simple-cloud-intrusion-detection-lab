@@ -1,23 +1,23 @@
 variable "region" {
-  description = "Region AWS Learner Lab (biasanya terkunci ke us-east-1, cek dulu di console)"
+  description = "AWS region. Learner Lab biasanya terkunci ke us-east-1."
   type        = string
   default     = "us-east-1"
 }
 
 variable "instance_type" {
-  description = "Tipe EC2. Pakai t2.micro/t3.micro biar masuk free tier dan ringan untuk budget Learner Lab"
+  description = "Tipe EC2. t2.micro masuk free tier."
   type        = string
   default     = "t2.micro"
 }
 
 variable "lab_instance_profile" {
-  description = "Nama instance profile bawaan Learner Lab. Cek di EC2 console > Roles, biasanya 'LabInstanceProfile'"
+  description = "Instance profile bawaan Learner Lab. Cek dengan: aws iam list-instance-profiles"
   type        = string
   default     = "LabInstanceProfile"
 }
 
 variable "public_key_path" {
-  description = "Path ke public key SSH lokal yang akan di-import ke AWS"
+  description = "Path SSH public key di laptop kamu."
   type        = string
   default     = "~/.ssh/ids-lab-key.pub"
 }
